@@ -1,2 +1,6 @@
 app/
 vendor/
+workshop/
+phpstan.neon
+.phpstan.cache/
+.phpunit.result.cache

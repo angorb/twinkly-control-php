@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Angorb\TwinklyControl\Exception;
 
 class InvalidPropertyException extends \Exception
 {
-    public function __construct($name)
+    public function __construct(string $name)
     {
-        $this->message = "Property {$name} does not exist.";
+        parent::__construct("Property {$name} does not exist.");
     }
 }

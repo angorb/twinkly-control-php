@@ -3,19 +3,40 @@
     "description": "Modern PHP for interacting with your modern Twinkly Christmas tree over HTTP.",
     "type": "library",
     "require": {
-        "guzzlehttp/guzzle": "^7.4",
-        "tivie/php-os-detector": "^1.1"
+        "php": "^8.1",
+        "guzzlehttp/guzzle": "^7.4"
     },
     "require-dev": {
-        "phpunit/phpunit": "^9.5"
+        "phpunit/phpunit": "^9.5",
+        "phpstan/phpstan": "^2.4"
     },
     "autoload": {
         "psr-4": {
             "Angorb\\TwinklyControl\\": "src/"
         }
     },
-    "authors": [{
-        "name": "Nick Brogna",
-        "email": "hello@nickbrogna.com"
-    }]
+    "authors": [
+        {
+            "name": "Nick Brogna",
+            "email": "hello@nickbrogna.com"
+        }
+    ],
+    "autoload-dev": {
+        "psr-4": {
+            "Angorb\\TwinklyControl\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "test:unit": [
+            "@putenv DEVICE_IP=",
+            "phpunit"
+        ],
+        "phpstan": "phpstan analyse --memory-limit=512M"
+    },
+    "scripts-descriptions": {
+        "test": "Run all tests; device tests use DEVICE_IP (default 192.168.1.1).",
+        "test:unit": "Run tests that need no device; device tests are skipped.",
+        "phpstan": "Run PHPStan static analysis."
+    }
 }

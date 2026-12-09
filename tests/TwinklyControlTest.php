@@ -1,47 +1,56 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Angorb\TwinklyControl\Tests;
 
 use Angorb\TwinklyControl\TwinklyControl;
-use PHPUnit\Framework\TestCase;
 
-class TwinklyControlTest extends TestCase
+class TwinklyControlTest extends DeviceTestCase
 {
     private TwinklyControl $tc;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
-        $this->tc = new TwinklyControl($_ENV['DEVICE_IP']);
-        self::assertInstanceOf('Angorb\\TwinklyControl\\TwinklyControl', $this->tc);
+        $this->tc = new TwinklyControl(self::deviceIp());
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         unset($this->tc);
     }
 
     public function testGetBrightness(): void
     {
-        $brightnessValue = $this->tc->brightness();
-        self::assertIsInt($brightnessValue);
+        $brightness = $this->tc->brightness();
+
+        self::assertIsInt($brightness);
+        self::assertGreaterThanOrEqual(0, $brightness);
+        self::assertLessThanOrEqual(100, $brightness);
     }
 
     public function testZeroBrightness(): void
     {
         $this->tc->brightness(0);
-        self::assertEquals(0, $this->tc->brightness());
+        self::assertSame(0, $this->tc->brightness());
     }
 
-    public function testArbitratyBrightness(): void
+    public function testArbitraryBrightness(): void
     {
-        $randomBrightness = random_int(0, 100);
+        $randomBrightness = \random_int(0, 100);
         $this->tc->brightness($randomBrightness);
-        self::assertEquals($randomBrightness, $this->tc->brightness());
+        self::assertSame($randomBrightness, $this->tc->brightness());
     }
 
     public function testFullBrightness(): void
     {
         $this->tc->brightness(100);
-        self::assertEquals(100, $this->tc->brightness());
+        self::assertSame(100, $this->tc->brightness());
+    }
+
+    public function testBrightnessIsClamped(): void
+    {
+        $this->tc->brightness(150);
+        self::assertSame(100, $this->tc->brightness());
     }
 }
