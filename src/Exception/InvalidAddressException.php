@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Angorb\TwinklyControl\Exception;
 
 class InvalidAddressException extends \Exception
 {
-    public function __construct($address)
+    public function __construct(string $address)
     {
-        $this->message = "{$address} is not a valid IP address.";
+        parent::__construct("{$address} is not a valid IP address.");
     }
 }

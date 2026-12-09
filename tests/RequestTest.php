@@ -1,25 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Angorb\TwinklyControl\Tests;
 
+use Angorb\TwinklyControl\LedMode;
 use Angorb\TwinklyControl\Request;
 use Angorb\TwinklyControl\Timer;
-use PHPUnit\Framework\TestCase;
 
-class RequestTest extends TestCase
+class RequestTest extends DeviceTestCase
 {
-
     private Request $request;
 
     protected function setUp(): void
     {
-        $this->request = new Request($_ENV['DEVICE_IP']);
-        self::assertInstanceOf('Angorb\TwinklyControl\Request', $this->request);
+        $this->request = new Request(self::deviceIp());
+    }
+
+    /**
+     * @param array<mixed> $response
+     */
+    private static function assertOk(array $response): void
+    {
+        self::assertSame(Request::OK, $response['code'] ?? null);
     }
 
     public function testLogout(): void
     {
-        self::assertEquals(Request::OK, $this->request->logout());
+        self::assertSame(Request::OK, $this->request->logout());
     }
 
     public function testVerify(): void
@@ -31,8 +39,7 @@ class RequestTest extends TestCase
     {
         $response = $this->request->getDeviceDetails();
 
-        self::assertIsArray($response);
-        self::assertEquals(Request::OK, $response['code']);
+        self::assertOk($response);
         self::assertArrayHasKey('product_name', $response);
     }
 
@@ -40,39 +47,37 @@ class RequestTest extends TestCase
     {
         $response = $this->request->getFirmwareVersion();
 
-        self::assertIsArray($response);
-        self::assertEquals(Request::OK, $response['code']);
-        self::assertIsString($response['version']);
+        self::assertOk($response);
+        self::assertIsString($response['version'] ?? null);
     }
 
     public function testGetDeviceName(): void
     {
         $response = $this->request->getDeviceName();
 
-        self::assertIsArray($response);
-        self::assertEquals(Request::OK, $response['code']);
-        self::assertIsString($response['name']);
+        self::assertOk($response);
+        self::assertIsString($response['name'] ?? null);
     }
 
     public function testSetDeviceName(): void
     {
-        $initState = $this->request->getDeviceName();
+        $initialName = $this->request->getDeviceName()['name'] ?? null;
+        self::assertIsString($initialName);
 
-        $testName = "Test Name";
-        $response = $this->request->setDeviceName($testName);
-        self::assertEquals(Request::OK, $response['code']);
-
-        $testResponse = $this->request->getDeviceName();
-        self::assertEquals($testName, $testResponse['name']);
-        // reset to pre-test state
-        $this->request->setDeviceName($initState['name']);
+        $testName = 'Test Name';
+        try {
+            self::assertOk($this->request->setDeviceName($testName));
+            self::assertSame($testName, $this->request->getDeviceName()['name'] ?? null);
+        } finally {
+            // reset to pre-test state
+            $this->request->setDeviceName($initialName);
+        }
     }
 
     public function testGetTimer(): void
     {
         $response = $this->request->getTimer();
 
-        self::assertIsArray($response);
         self::assertCount(3, $response);
     }
 
@@ -81,69 +86,62 @@ class RequestTest extends TestCase
         // TODO undo test effects //
         $response = $this->request->setTimer(600, 2100);
 
-        self::assertIsArray($response);
         self::assertCount(1, $response);
-        self::assertEquals(Request::OK, $response['code']);
+        self::assertOk($response);
 
         $timerCheck = $this->request->getTimer();
-        self::assertEquals(Timer::getTime(600), $timerCheck['time_on']);
-        self::assertEquals(Timer::getTime(2100), $timerCheck['time_off']);
-        self::assertLessThanOrEqual(Timer::now(), $timerCheck['time_now']);
+        self::assertSame(Timer::getTime(600), $timerCheck['time_on'] ?? null);
+        self::assertSame(Timer::getTime(2100), $timerCheck['time_off'] ?? null);
+        self::assertLessThanOrEqual(Timer::now(), $timerCheck['time_now'] ?? null);
     }
 
     public function testDisableTimer(): void
     {
         $response = $this->request->disableTimer();
 
-        self::assertIsArray($response);
         self::assertCount(1, $response);
-        self::assertEquals(Request::OK, $response['code']);
+        self::assertOk($response);
 
         $timerCheck = $this->request->getTimer();
-        self::assertEquals(-1, $timerCheck['time_on']);
-        self::assertEquals(-1, $timerCheck['time_off']);
-        self::assertLessThanOrEqual(Timer::now(), $timerCheck['time_now']);
+        self::assertSame(-1, $timerCheck['time_on'] ?? null);
+        self::assertSame(-1, $timerCheck['time_off'] ?? null);
+        self::assertLessThanOrEqual(Timer::now(), $timerCheck['time_now'] ?? null);
     }
 
     public function testSetMode(): void
     {
-        $response = $this->request->setMode(Request::MODE_OFF);
-        self::assertIsArray($response);
+        $response = $this->request->setMode(LedMode::Off);
         self::assertCount(1, $response);
-        self::assertEquals(Request::OK, $response['code']);
+        self::assertOk($response);
 
-        $response = $this->request->setMode(Request::MODE_MOVIE);
-        self::assertIsArray($response);
+        $response = $this->request->setMode(LedMode::Movie);
         self::assertCount(1, $response);
-        self::assertEquals(Request::OK, $response['code']);
+        self::assertOk($response);
     }
 
     public function testGetBrightness(): void
     {
         $response = $this->request->getBrightness();
 
-        self::assertIsArray($response);
         self::assertCount(3, $response);
-        self::assertEquals(Request::OK, $response['code']);
-        self::assertIsInt($response['value']);
+        self::assertOk($response);
+        self::assertIsInt($response['value'] ?? null);
     }
 
     public function testSetBrightness(): void
     {
-        $initialBrightness = $this->request->getBrightness();
+        $initialBrightness = $this->request->getBrightness()['value'] ?? null;
+        self::assertIsInt($initialBrightness);
+
         do {
             // ensure we get a different value than current state //
             $testBrightnessValue = \random_int(0, 100);
-        } while ($testBrightnessValue === $initialBrightness['value']);
+        } while ($testBrightnessValue === $initialBrightness);
 
         $response = $this->request->setBrightness($testBrightnessValue);
 
-        self::assertIsArray($response);
         self::assertCount(1, $response);
-        self::assertEquals(Request::OK, $response['code']);
-
-        $testBrightnessResponse = $this->request->getBrightness();
-        self::assertNotEquals($initialBrightness['value'], $testBrightnessResponse['value']);
-        self::assertEquals($testBrightnessValue, $testBrightnessResponse['value']);
+        self::assertOk($response);
+        self::assertSame($testBrightnessValue, $this->request->getBrightness()['value'] ?? null);
     }
 }
