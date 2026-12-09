@@ -4,7 +4,6 @@
     "type": "library",
     "require": {
         "guzzlehttp/guzzle": "^7.4",
-        "dxw/cidr": "^3.1",
         "tivie/php-os-detector": "^1.1"
     },
     "require-dev": {

@@ -2,6 +2,8 @@
 
 namespace Angorb\TwinklyControl;
 
+use GuzzleHttp\Client;
+
 class Request
 {
     public const OK = 1000;
@@ -26,7 +28,7 @@ class Request
         1108 => 'OK',
     ];
 
-    private $guzzleClient;
+    private Client $guzzleClient;
     private $authentication = [];
 
     /**

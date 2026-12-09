@@ -19,7 +19,7 @@ class Timer
             $timezone = new DateTimeZone($timezone);
         }
 
-        $date = new DateTime(\null, $timezone);
+        $date = new DateTime(timezone: $timezone);
         $timestamp = $date->getTimestamp() + $date->getOffset();
         return ($timestamp % 86400);
     }
