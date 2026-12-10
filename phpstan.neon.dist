@@ -3,4 +3,5 @@ parameters:
     paths:
         - src
         - tests
+    phpVersion: 80400
     tmpDir: .phpstan.cache

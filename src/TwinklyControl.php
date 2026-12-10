@@ -83,7 +83,7 @@ class TwinklyControl
         }
 
         // disable timer
-        if ($start_time === self::DISABLE_TIMER) {
+        if ($start_time === self::DISABLE_TIMER || $stop_time === self::DISABLE_TIMER) {
             $this->control->disableTimer();
             return null;
         }

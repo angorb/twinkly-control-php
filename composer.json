@@ -3,7 +3,7 @@
     "description": "Modern PHP for interacting with your modern Twinkly Christmas tree over HTTP.",
     "type": "library",
     "require": {
-        "php": "^8.1",
+        "php": "^8.4",
         "guzzlehttp/guzzle": "^7.4"
     },
     "require-dev": {
