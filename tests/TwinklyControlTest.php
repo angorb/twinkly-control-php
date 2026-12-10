@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Angorb\TwinklyControl\Tests;
 
 use Angorb\TwinklyControl\TwinklyControl;
+use Angorb\TwinklyControl\TwinklyClient;
 
 class TwinklyControlTest extends DeviceTestCase
 {
@@ -12,7 +13,8 @@ class TwinklyControlTest extends DeviceTestCase
 
     protected function setUp(): void
     {
-        $this->tc = new TwinklyControl(self::deviceIp());
+        $client = new TwinklyClient(self::deviceIp());
+        $this->tc = new TwinklyControl($client);
     }
 
     protected function tearDown(): void

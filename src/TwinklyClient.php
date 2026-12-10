@@ -8,7 +8,7 @@ use Angorb\TwinklyControl\Exception\InvalidAddressException;
 use Angorb\TwinklyControl\Exception\UnexpectedResponseException;
 use GuzzleHttp\Client;
 
-class Request
+class TwinklyClient
 {
     public const OK = 1000;
     public const ERROR = 1102;

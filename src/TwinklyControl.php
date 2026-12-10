@@ -4,28 +4,19 @@ declare(strict_types=1);
 
 namespace Angorb\TwinklyControl;
 
-use Angorb\TwinklyControl\Exception\InvalidAddressException;
-
 class TwinklyControl
 {
     public const DISABLE_TIMER = -1;
-
-    private Request $control;
     private XledDeviceState $deviceState;
 
-    public function __construct(string $ip)
+    public function __construct(private TwinklyClient $control)
     {
-        if (\false === \filter_var($ip, \FILTER_VALIDATE_IP)) {
-            throw new InvalidAddressException($ip);
-        }
-
-        $this->control = new Request($ip);
         $this->getDeviceState();
     }
 
     public function getDeviceState(): XledDeviceState
     {
-        $this->deviceState = new XledDeviceState($this->control->getDeviceDetails());
+        $this->deviceState = XledDeviceState::fromGestalt($this->control->getDeviceDetails());
         return $this->deviceState;
     }
 

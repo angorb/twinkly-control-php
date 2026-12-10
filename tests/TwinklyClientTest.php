@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace Angorb\TwinklyControl\Tests;
 
 use Angorb\TwinklyControl\LedMode;
-use Angorb\TwinklyControl\Request;
 use Angorb\TwinklyControl\Timer;
+use Angorb\TwinklyControl\TwinklyClient;
 
-class RequestTest extends DeviceTestCase
+class TwinklyClientTest extends DeviceTestCase
 {
-    private Request $request;
+    private TwinklyClient $client;
 
     protected function setUp(): void
     {
-        $this->request = new Request(self::deviceIp());
+        $this->client = new TwinklyClient(self::deviceIp());
     }
 
     /**
@@ -22,22 +22,22 @@ class RequestTest extends DeviceTestCase
      */
     private static function assertOk(array $response): void
     {
-        self::assertSame(Request::OK, $response['code'] ?? null);
+        self::assertSame(TwinklyClient::OK, $response['code'] ?? null);
     }
 
     public function testLogout(): void
     {
-        self::assertSame(Request::OK, $this->request->logout());
+        self::assertSame(TwinklyClient::OK, $this->client->logout());
     }
 
     public function testVerify(): void
     {
-        self::assertTrue($this->request->verify());
+        self::assertTrue($this->client->verify());
     }
 
     public function testGetDeviceDetails(): void
     {
-        $response = $this->request->getDeviceDetails();
+        $response = $this->client->getDeviceDetails();
 
         self::assertOk($response);
         self::assertArrayHasKey('product_name', $response);
@@ -45,7 +45,7 @@ class RequestTest extends DeviceTestCase
 
     public function testGetFirmwareVersion(): void
     {
-        $response = $this->request->getFirmwareVersion();
+        $response = $this->client->getFirmwareVersion();
 
         self::assertOk($response);
         self::assertIsString($response['version'] ?? null);
@@ -53,7 +53,7 @@ class RequestTest extends DeviceTestCase
 
     public function testGetDeviceName(): void
     {
-        $response = $this->request->getDeviceName();
+        $response = $this->client->getDeviceName();
 
         self::assertOk($response);
         self::assertIsString($response['name'] ?? null);
@@ -61,22 +61,22 @@ class RequestTest extends DeviceTestCase
 
     public function testSetDeviceName(): void
     {
-        $initialName = $this->request->getDeviceName()['name'] ?? null;
+        $initialName = $this->client->getDeviceName()['name'] ?? null;
         self::assertIsString($initialName);
 
         $testName = 'Test Name';
         try {
-            self::assertOk($this->request->setDeviceName($testName));
-            self::assertSame($testName, $this->request->getDeviceName()['name'] ?? null);
+            self::assertOk($this->client->setDeviceName($testName));
+            self::assertSame($testName, $this->client->getDeviceName()['name'] ?? null);
         } finally {
             // reset to pre-test state
-            $this->request->setDeviceName($initialName);
+            $this->client->setDeviceName($initialName);
         }
     }
 
     public function testGetTimer(): void
     {
-        $response = $this->request->getTimer();
+        $response = $this->client->getTimer();
 
         self::assertCount(3, $response);
     }
@@ -84,12 +84,12 @@ class RequestTest extends DeviceTestCase
     public function testSetTimer(): void
     {
         // TODO undo test effects //
-        $response = $this->request->setTimer(600, 2100);
+        $response = $this->client->setTimer(600, 2100);
 
         self::assertCount(1, $response);
         self::assertOk($response);
 
-        $timerCheck = $this->request->getTimer();
+        $timerCheck = $this->client->getTimer();
         self::assertSame(Timer::getTime(600), $timerCheck['time_on'] ?? null);
         self::assertSame(Timer::getTime(2100), $timerCheck['time_off'] ?? null);
         self::assertLessThanOrEqual(Timer::now(), $timerCheck['time_now'] ?? null);
@@ -97,12 +97,12 @@ class RequestTest extends DeviceTestCase
 
     public function testDisableTimer(): void
     {
-        $response = $this->request->disableTimer();
+        $response = $this->client->disableTimer();
 
         self::assertCount(1, $response);
         self::assertOk($response);
 
-        $timerCheck = $this->request->getTimer();
+        $timerCheck = $this->client->getTimer();
         self::assertSame(-1, $timerCheck['time_on'] ?? null);
         self::assertSame(-1, $timerCheck['time_off'] ?? null);
         self::assertLessThanOrEqual(Timer::now(), $timerCheck['time_now'] ?? null);
@@ -110,18 +110,18 @@ class RequestTest extends DeviceTestCase
 
     public function testSetMode(): void
     {
-        $response = $this->request->setMode(LedMode::Off);
+        $response = $this->client->setMode(LedMode::Off);
         self::assertCount(1, $response);
         self::assertOk($response);
 
-        $response = $this->request->setMode(LedMode::Movie);
+        $response = $this->client->setMode(LedMode::Movie);
         self::assertCount(1, $response);
         self::assertOk($response);
     }
 
     public function testGetBrightness(): void
     {
-        $response = $this->request->getBrightness();
+        $response = $this->client->getBrightness();
 
         self::assertCount(3, $response);
         self::assertOk($response);
@@ -130,7 +130,7 @@ class RequestTest extends DeviceTestCase
 
     public function testSetBrightness(): void
     {
-        $initialBrightness = $this->request->getBrightness()['value'] ?? null;
+        $initialBrightness = $this->client->getBrightness()['value'] ?? null;
         self::assertIsInt($initialBrightness);
 
         do {
@@ -138,10 +138,10 @@ class RequestTest extends DeviceTestCase
             $testBrightnessValue = \random_int(0, 100);
         } while ($testBrightnessValue === $initialBrightness);
 
-        $response = $this->request->setBrightness($testBrightnessValue);
+        $response = $this->client->setBrightness($testBrightnessValue);
 
         self::assertCount(1, $response);
         self::assertOk($response);
-        self::assertSame($testBrightnessValue, $this->request->getBrightness()['value'] ?? null);
+        self::assertSame($testBrightnessValue, $this->client->getBrightness()['value'] ?? null);
     }
 }

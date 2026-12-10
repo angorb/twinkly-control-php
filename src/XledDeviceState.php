@@ -9,57 +9,76 @@ namespace Angorb\TwinklyControl;
  *
  * Fields that only some firmware versions report are nullable.
  */
-class XledDeviceState
+final readonly class XledDeviceState
 {
-    public readonly string $product_name;
-    public readonly ?string $product_version;
-    public readonly string $hardware_version;
-    public readonly ?string $driver_version;
-    public readonly int $flash_size;
-    public readonly int $led_type;
-    public readonly ?string $led_version;
-    public readonly string $product_code;
-    public readonly string $device_name;
-    public readonly string $uptime;
-    public readonly ?int $rssi;
-    public readonly string $hw_id;
-    public readonly string $mac;
-    public readonly string $uuid;
-    public readonly int $max_supported_led;
-    public readonly ?int $base_leds_number;
-    public readonly int $number_of_led;
-    public readonly string $led_profile;
-    public readonly float $frame_rate;
-    public readonly int $movie_capacity;
-    public readonly string $copyright;
-    public readonly int $code;
+    public function __construct(
+        public string $productName,
+        public string $productCode,
+        public string $deviceName,
+        public string $hardwareVersion,
+        public ?string $productVersion,
+        public ?string $driverVersion,
+        public ?string $ledVersion,
+        public int $flashSize,
+        public int $ledType,
+        public LedProfile $ledProfile,
+        /** @var positive-int */
+        public int $numberOfLeds,
+        /** @var positive-int */
+        public int $maxSupportedLeds,
+        public ?int $baseLedsNumber,
+        /** Frames per second */
+        public float $frameRate,
+        public int $movieCapacity,
+        /** Milliseconds since boot */
+        public int $uptimeMs,
+        /** Signal strength in dBm */
+        public ?int $rssi,
+        public string $hwId,
+        public string $mac,
+        public string $uuid,
+    ) {}
 
     /**
-     * @param array<mixed> $properties Decoded `gestalt` response
+     * @param array<string, mixed> $data Decoded `gestalt` response
      */
-    public function __construct(array $properties)
+    public static function fromGestalt(array $data): self
     {
-        $this->product_name = ResponseData::string($properties, 'product_name');
-        $this->product_version = ResponseData::optionalString($properties, 'product_version');
-        $this->hardware_version = ResponseData::string($properties, 'hardware_version');
-        $this->driver_version = ResponseData::optionalString($properties, 'driver_version');
-        $this->flash_size = ResponseData::int($properties, 'flash_size');
-        $this->led_type = ResponseData::int($properties, 'led_type');
-        $this->led_version = ResponseData::optionalString($properties, 'led_version');
-        $this->product_code = ResponseData::string($properties, 'product_code');
-        $this->device_name = ResponseData::string($properties, 'device_name');
-        $this->uptime = ResponseData::string($properties, 'uptime');
-        $this->rssi = ResponseData::optionalInt($properties, 'rssi');
-        $this->hw_id = ResponseData::string($properties, 'hw_id');
-        $this->mac = ResponseData::string($properties, 'mac');
-        $this->uuid = ResponseData::string($properties, 'uuid');
-        $this->max_supported_led = ResponseData::int($properties, 'max_supported_led');
-        $this->base_leds_number = ResponseData::optionalInt($properties, 'base_leds_number');
-        $this->number_of_led = ResponseData::int($properties, 'number_of_led');
-        $this->led_profile = ResponseData::string($properties, 'led_profile');
-        $this->frame_rate = ResponseData::float($properties, 'frame_rate');
-        $this->movie_capacity = ResponseData::int($properties, 'movie_capacity');
-        $this->copyright = ResponseData::string($properties, 'copyright');
-        $this->code = ResponseData::int($properties, 'code');
+        return new self(
+            productName:      ResponseData::string($data, 'product_name'),
+            productCode:      ResponseData::string($data, 'product_code'),
+            deviceName:       ResponseData::string($data, 'device_name'),
+            hardwareVersion:  ResponseData::string($data, 'hardware_version'),
+            productVersion:   ResponseData::optionalString($data, 'product_version'),
+            driverVersion:    ResponseData::optionalString($data, 'driver_version'),
+            ledVersion:       ResponseData::optionalString($data, 'led_version'),
+            flashSize:        ResponseData::int($data, 'flash_size'),
+            ledType:          ResponseData::int($data, 'led_type'),
+            ledProfile:       LedProfile::from(ResponseData::string($data, 'led_profile')),
+            numberOfLeds:     ResponseData::int($data, 'number_of_led'),
+            maxSupportedLeds: ResponseData::int($data, 'max_supported_led'),
+            baseLedsNumber:   ResponseData::optionalInt($data, 'base_leds_number'),
+            frameRate:        ResponseData::float($data, 'frame_rate'),
+            movieCapacity:    ResponseData::int($data, 'movie_capacity'),
+            uptimeMs:         self::parseUptime(ResponseData::string($data, 'uptime')),
+            rssi:             ResponseData::optionalInt($data, 'rssi'),
+            hwId:             ResponseData::string($data, 'hw_id'),
+            mac:              strtolower(ResponseData::string($data, 'mac')),
+            uuid:             ResponseData::string($data, 'uuid'),
+        );
+    }
+
+    public function isRgbw(): bool
+    {
+        return $this->ledProfile === LedProfile::Rgbw;
+    }
+
+    private static function parseUptime(string $raw): int
+    {
+        if (!ctype_digit($raw)) {
+            throw new \UnexpectedValueException("Invalid uptime: {$raw}");
+        }
+
+        return (int) $raw;
     }
 }
