@@ -8,14 +8,16 @@ use Angorb\TwinklyControl\Exception\InvalidAddressException;
 use Angorb\TwinklyControl\Exception\UnexpectedResponseException;
 use GuzzleHttp\Client;
 
-class Request
+final class Request
 {
     public const OK = 1000;
     public const ERROR = 1102;
+    private const EXPIRES_THRESHOLD = 60; // seconds before expiry to consider the token expired
 
     private Client $guzzleClient;
     private string $authToken = '';
     private string $challengeResponse = '';
+    private int $expiresAt = 0;
 
     /**
      * @param string|null $challenge Challenge string to log in with; a random one is used when omitted
@@ -52,6 +54,9 @@ class Request
 
         $this->authToken = ResponseData::string($response, 'authentication_token');
         $this->challengeResponse = ResponseData::string($response, 'challenge-response');
+        
+        $expiresIn = ResponseData::int($response, 'authentication_token_expires_in');
+        $this->expiresAt = ($expiresIn + time()) - self::EXPIRES_THRESHOLD;
     }
 
     public function logout(): int
@@ -161,11 +166,19 @@ class Request
         }
 
         if ($authenticated) {
+            if (time() >= $this->expiresAt) {
+                $this->login();
+            }
             $options['headers'] = ['X-Auth-Token' => $this->authToken];
         }
 
         $response = $this->guzzleClient->request($method, $endpoint, $options);
-        $decoded = \json_decode((string) $response->getBody(), \true, 512, \JSON_THROW_ON_ERROR);
+
+        try {
+            $decoded = \json_decode((string) $response->getBody(), \true, 512, \JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new UnexpectedResponseException("Failed to decode JSON from {$endpoint}: " . $e->getMessage(), 0, $e);
+        }
 
         if (!\is_array($decoded)) {
             throw new UnexpectedResponseException("Expected a JSON object from {$endpoint}.");
